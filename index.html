@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abarrotes Regina | Inventario</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f3;color:#172b24;font-family:Arial,sans-serif}
+header{background:#174d38;color:white;padding:25px}
+header h1{margin:0}
+header p{margin-bottom:0;color:#d5e9dc}
+main{max-width:1000px;margin:auto;padding:20px}
+.stats{display:flex;gap:12px;margin-bottom:20px}
+.stat,.panel{background:white;padding:18px;border-radius:14px;flex:1}
+.stat strong{display:block;font-size:27px;margin-top:8px}
+.panel{margin-bottom:18px}
+input,select,button{padding:12px;border:1px solid #ddd;border-radius:8px;font-size:15px}
+input,select{width:100%;margin:5px 0 12px}
+button{background:#176344;color:white;border:0;cursor:pointer}
+button:hover{opacity:.85}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.product{display:flex;align-items:center;gap:12px;border-top:1px solid #eee;padding:14px 0}
+.product img{width:60px;height:60px;object-fit:cover;border-radius:9px}
+.info{flex:1}
+.info small{display:block;color:#777;margin-top:5px}
+.actions{display:flex;align-items:center;gap:7px}
+.actions button{padding:9px}
+.remove{background:#b83c3c}
+.low{color:#c47b16;font-weight:bold}
+@media(max-width:600px){
+.stats{flex-direction:column}
+.formgrid{grid-template-columns:1fr}
+.product{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>ABARROTES REGINA</h1>
+<p>Sistema de control de inventario</p>
+</header>
+<main>
+<div class="stats">
+<div class="stat">Productos registrados<strong id="total">0</strong></div>
+<div class="stat">Cantidad total<strong id="units">0</strong></div>
+</div>
+
+<section class="panel">
+<h2>Agregar producto</h2>
+<form id="form">
+<div class="formgrid">
+<div>
+<label>Nombre del producto</label>
+<input id="name" placeholder="Ej. Coca-Cola" required>
+</div>
+<div>
+<label>Cantidad</label>
+<input id="quantity" type="number" min="0" step="any" placeholder="Ej. 20" required>
+</div>
+<div>
+<label>Unidad de medida</label>
+<select id="unit">
+<option>piezas</option>
+<option>bolsas</option>
+<option>cajas</option>
+<option>kilos</option>
+<option>litros</option>
+<option>paquetes</option>
+</select>
+</div>
+<div>
+<label>Categoría</label>
+<select id="category">
+<option>Bebidas</option>
+<option>Botanas</option>
+<option>Alimentos</option>
+<option>Limpieza</option>
+<option>Lácteos</option>
+<option>Otros</option>
+</select>
+</div>
+</div>
+<button type="submit">+ Agregar producto</button>
+</form>
+</section>
+
+<section class="panel">
+<h2>Inventario</h2>
+<input id="search" placeholder="Buscar producto...">
+<div id="products"></div>
+</section>
+</main>
+
+<script>
+let products=JSON.parse(localStorage.getItem("reginaInventory")||"[]");
+
+function save(){
+localStorage.setItem("reginaInventory",JSON.stringify(products));
+render();
+}
+
+function render(){
+let list=document.getElementById("products");
+let search=document.getElementById("search").value.toLowerCase();
+list.innerHTML="";
+
+products.filter(p=>p.name.toLowerCase().includes(search))
+.forEach(p=>{
+let div=document.createElement("div");
+div.className="product";
+let info=document.createElement("div");
+info.className="info";
+let title=document.createElement("strong");
+title.textContent=p.name;
+let small=document.createElement("small");
+small.textContent=p.category+" · "+p.quantity+" "+p.unit;
+if(p.quantity<=5) small.className="low";
+info.append(title,small);
+
+let actions=document.createElement("div");
+actions.className="actions";
+let minus=document.createElement("button");
+minus.textContent="−";
+minus.onclick=()=>{p.quantity=Math.max(0,p.quantity-1);save()};
+let plus=document.createElement("button");
+plus.textContent="+";
+plus.onclick=()=>{p.quantity++;save()};
+let remove=document.createElement("button");
+remove.textContent="Eliminar";
+remove.className="remove";
+remove.onclick=()=>{
+if(confirm("¿Eliminar este producto?")){
+products=products.filter(x=>x.id!==p.id);
+save();
+}
+};
+actions.append(minus,plus,remove);
+div.append(info,actions);
+list.append(div);
+});
+
+document.getElementById("total").textContent=products.length;
+document.getElementById("units").textContent=
+products.reduce((sum,p)=>sum+p.quantity,0);
+}
+
+document.getElementById("form").onsubmit=e=>{
+e.preventDefault();
+products.push({
+id:Date.now(),
+name:document.getElementById("name").value.trim(),
+quantity:Number(document.getElementById("quantity").value),
+unit:document.getElementById("unit").value,
+category:document.getElementById("category").value
+});
+e.target.reset();
+save();
+};
+
+document.getElementById("search").oninput=render;
+render();
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("./sw.js");
+}
+</script>
+
+</body>
+</html>
